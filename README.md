@@ -28,6 +28,15 @@ How do a CNN (ResNet34) and a Vision Transformer (ViT-S/16) hold up on satellite
 
 Full table with confidence intervals and effect sizes: [`results/final_stats.csv`](results/final_stats.csv).
 
+**Reproduce this table** from the committed per-seed accuracies, without a GPU (CI does this on every push):
+
+```bash
+pip install pandas scipy statsmodels
+python -m robustness.stats      # results/per_seed_results.csv -> results/final_stats.csv
+```
+
+The per-seed accuracies themselves come from `python -m robustness.multiseed`, which trains and evaluates both models on 3 seeds (GPU recommended).
+
 <p align="center">
   <img src="results/figures/band_group_mean_std.png" alt="Band group ablation, mean and std over 3 seeds" width="49%">
   <img src="results/figures/noise_mean_std.png" alt="Sensor noise and haze robustness, mean and std over 3 seeds" width="49%">
