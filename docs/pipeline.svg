@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 380" width="1100" height="380" role="img" aria-labelledby="title desc" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="title">Experiment pipeline</title>
+  <desc id="desc">EuroSAT RGB trains ResNet34 and ViT-S/16, which are stress-tested with frequency filters, noise, band perturbations and saliency maps. The same checkpoints transfer to UC Merced. 13-band EuroSAT is trained across three seeds, evaluated under band dropout, sensor noise and haze, and compared with paired statistics.</desc>
+  <style>
+    .node { fill: #ffffff; stroke: #d0d7de; stroke-width: 1.2; }
+    .core { fill: #ffffff; stroke: #0969da; stroke-width: 1.6; }
+    .out  { fill: #f6f8fa; stroke: #1a7f37; stroke-width: 1.6; }
+    .t { fill: #1f2328; font-size: 14px; font-weight: 600; }
+    .s { fill: #57606a; font-size: 11.5px; }
+    .m { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #0969da; font-size: 11px; }
+    .h { fill: #57606a; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; }
+    .lbl { fill: #57606a; font-size: 11px; }
+    .edge { stroke: #8c959f; stroke-width: 1.4; fill: none; }
+    .head { fill: #8c959f; }
+    @media (prefers-color-scheme: dark) {
+      .node { fill: #161b22; stroke: #30363d; }
+      .core { fill: #161b22; stroke: #4493f8; }
+      .out  { fill: #0d1117; stroke: #3fb950; }
+      .t { fill: #e6edf3; }
+      .s, .lbl, .h { fill: #8b949e; }
+      .m { fill: #4493f8; }
+      .edge { stroke: #6e7681; }
+      .head { fill: #6e7681; }
+    }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0,0 L10,5 L0,10 z"/></marker>
+  </defs>
+
+  <text class="h" x="105" y="30" text-anchor="middle">DATA</text>
+  <text class="h" x="340" y="30" text-anchor="middle">TRAINING</text>
+  <text class="h" x="620" y="30" text-anchor="middle">EVALUATION</text>
+  <text class="h" x="950" y="30" text-anchor="middle">ANALYSIS</text>
+
+  <!-- Edges -->
+  <path class="edge" d="M190,84 H236" marker-end="url(#a)"/>
+  <path class="edge" d="M440,84 H486" marker-end="url(#a)"/>
+  <path class="edge" d="M340,122 V194 H486" marker-end="url(#a)"/>
+  <text class="lbl" x="348" y="160">EuroSAT weights</text>
+  <path class="edge" d="M190,194 H340"/>
+  <path class="edge" d="M190,304 H236" marker-end="url(#a)"/>
+  <path class="edge" d="M440,304 H486" marker-end="url(#a)"/>
+  <path class="edge" d="M750,304 H816" marker-end="url(#a)"/>
+  <text class="lbl" x="783" y="295" text-anchor="middle">per seed</text>
+
+  <!-- Row 1: RGB EuroSAT -->
+  <rect class="node" x="20" y="46" width="170" height="76" rx="10"/>
+  <text class="t" x="105" y="76" text-anchor="middle">EuroSAT RGB</text>
+  <text class="s" x="105" y="96" text-anchor="middle">27k patches · 10 classes</text>
+
+  <rect class="core" x="240" y="46" width="200" height="76" rx="10"/>
+  <text class="t" x="340" y="72" text-anchor="middle">ResNet34 · ViT-S/16</text>
+  <text class="s" x="340" y="90" text-anchor="middle">ImageNet init · 70/15/15 split</text>
+  <text class="m" x="340" y="109" text-anchor="middle">train.py</text>
+
+  <rect class="node" x="490" y="46" width="260" height="76" rx="10"/>
+  <text class="t" x="620" y="72" text-anchor="middle">RGB stress tests</text>
+  <text class="s" x="620" y="90" text-anchor="middle">Fourier filters · noise · band perturbation · saliency</text>
+  <text class="m" x="620" y="109" text-anchor="middle">rgb_corruptions · rgb_bands · saliency</text>
+
+  <!-- Row 2: UC Merced -->
+  <rect class="node" x="20" y="156" width="170" height="76" rx="10"/>
+  <text class="t" x="105" y="186" text-anchor="middle">UC Merced</text>
+  <text class="s" x="105" y="206" text-anchor="middle">aerial RGB · 21 classes</text>
+
+  <rect class="node" x="490" y="156" width="260" height="76" rx="10"/>
+  <text class="t" x="620" y="182" text-anchor="middle">Transfer study</text>
+  <text class="s" x="620" y="200" text-anchor="middle">zero-shot · linear probe · fine-tune</text>
+  <text class="m" x="620" y="219" text-anchor="middle">ucmerced_transfer</text>
+
+  <!-- Row 3: 13-band EuroSAT -->
+  <rect class="node" x="20" y="266" width="170" height="76" rx="10"/>
+  <text class="t" x="105" y="296" text-anchor="middle">EuroSAT 13-band</text>
+  <text class="s" x="105" y="316" text-anchor="middle">Sentinel-2 · 64×64</text>
+
+  <rect class="core" x="240" y="266" width="200" height="76" rx="10"/>
+  <text class="t" x="340" y="292" text-anchor="middle">13-channel models</text>
+  <text class="s" x="340" y="310" text-anchor="middle">3 seeds · fixed split</text>
+  <text class="m" x="340" y="329" text-anchor="middle">multiseed · multispectral</text>
+
+  <rect class="node" x="490" y="266" width="260" height="76" rx="10"/>
+  <text class="t" x="620" y="292" text-anchor="middle">Spectral robustness</text>
+  <text class="s" x="620" y="310" text-anchor="middle">band dropout · sensor noise · haze</text>
+  <text class="m" x="620" y="329" text-anchor="middle">29 conditions</text>
+
+  <rect class="out" x="820" y="266" width="260" height="76" rx="10"/>
+  <text class="t" x="950" y="292" text-anchor="middle">Paired statistics</text>
+  <text class="s" x="950" y="310" text-anchor="middle">95% CI · paired t-test · Cohen's d · BH-FDR</text>
+  <text class="m" x="950" y="329" text-anchor="middle">stats → final_stats.csv</text>
+</svg>

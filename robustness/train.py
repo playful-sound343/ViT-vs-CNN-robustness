@@ -31,10 +31,12 @@ from torchvision.transforms import InterpolationMode
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
+from robustness import paths
+
 
 # Hardware-tuned config for Ryzen 7 7840HS + RTX 4050 6GB + 16GB RAM
-DATASET_PATH = r"D:\data\EuroSAT\2750"
-SAVE_DIR = "./checkpoints_best"
+DATASET_PATH = paths.EUROSAT_RGB
+SAVE_DIR = paths.RGB_CHECKPOINTS
 MODE = "balanced"
 
 SEED = 42

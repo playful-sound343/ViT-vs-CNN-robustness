@@ -1,11 +1,11 @@
 """
-multiseed_spectral_robustness.py
+python -m robustness.multiseed
 ─────────────────────────────────
 Runs the full spectral + noise robustness evaluation across multiple
 random seeds and reports mean ± std + p-values for every metric.
 Smart Checkpointing: Skips training if weights already exist on disk.
 
-Run: python multiseed_spectral_robustness.py
+Run: python -m robustness.multiseed
 """
 
 import csv
@@ -35,16 +35,16 @@ from sklearn.model_selection import train_test_split
 from torch.utils.data import DataLoader, Dataset
 
 warnings.filterwarnings("ignore")
-sys.path.insert(0, os.path.dirname(__file__))
+from robustness import paths
 
 # ─────────────────────────────────────────────────────────────────────
 # Config — edit these
 # ─────────────────────────────────────────────────────────────────────
 USE_MULTISPECTRAL  = True       # True = 13-band, False = RGB EuroSAT
 
-MS_DATASET_PATH    = r"D:\data\EuroSAT_MS\EuroSAT_MS"
-RGB_DATASET_PATH   = r"D:\data\EuroSAT\2750"
-OUT_DIR            = r"D:\data\EuroSAT_MS\multiseed_analysis"
+MS_DATASET_PATH    = paths.EUROSAT_MS
+RGB_DATASET_PATH   = paths.EUROSAT_RGB
+OUT_DIR            = paths.MULTISEED_OUT
 
 SEEDS              = [42, 123, 456]              # Reduced to 3 seeds for faster execution
 SPLIT_SEED         = 42                          # Locks dataset splits for fair testing

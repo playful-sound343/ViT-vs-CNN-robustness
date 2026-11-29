@@ -1,0 +1,26 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Byte-compile all modules
+        run: python -m compileall -q robustness
+      - name: Reproduce statistics from per-seed results
+        run: |
+          pip install pandas scipy statsmodels
+          python -m robustness.stats results/per_seed_results.csv /tmp/final_stats.csv
+          python - <<'PY'
+          import pandas as pd
+          a = pd.read_csv("results/final_stats.csv").set_index("Metric").sort_index()
+          b = pd.read_csv("/tmp/final_stats.csv").set_index("Metric").sort_index()
+          num = a.select_dtypes("number").columns
+          assert (a[num] - b[num]).abs().max().max() < 1e-6, "final_stats.csv is out of date"
+          print("final_stats.csv reproduces")
+          PY

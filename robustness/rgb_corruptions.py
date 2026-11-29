@@ -21,7 +21,7 @@ import matplotlib.pyplot as plt
 warnings.filterwarnings("ignore", message="`huggingface_hub` cache-system uses symlinks")
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
-import train as train_cfg
+from robustness import train as train_cfg
 
 
 # ---------------------------------------------------------------------

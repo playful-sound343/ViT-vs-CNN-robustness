@@ -1,174 +1,105 @@
-# Spectral and Corruption Robustness of ResNet34 and Vision Transformers
+# ViT vs CNN: Spectral and Corruption Robustness on Remote Sensing Imagery
 
-Experiments evaluating how ResNet34 (CNN) and ViT-S/16 (Vision Transformer) hold up on remote sensing imagery when spectral bands are removed or the input is corrupted. The work covers 13-band Sentinel-2 EuroSAT, RGB EuroSAT, and UC Merced transfer learning, with a local FastAPI dashboard for running the trained models.
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
+![PyTorch](https://img.shields.io/badge/PyTorch-timm-ee4c2c)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-## Project Overview
+How do a CNN (ResNet34) and a Vision Transformer (ViT-S/16) hold up on satellite imagery when spectral bands go missing or the sensor is noisy? This repository trains both models on EuroSAT (RGB and 13-band Sentinel-2), stress-tests them under controlled corruptions, checks transfer to UC Merced, and compares them with paired statistics across seeds.
 
-![Project diagram](ProjectDiagram.png)
+![Experiment pipeline](docs/pipeline.svg)
 
-## Key Results
+## Key results
 
-Both models are ImageNet-initialized, fine-tuned on 13-band EuroSAT (27,000 Sentinel-2 patches, 10 land-use classes), and evaluated on a stratified 70/15/15 split with three training seeds.
+13-band EuroSAT, ImageNet-initialised models, fixed stratified 70/15/15 split, 3 training seeds. Accuracy is the mean over seeds; *p* is a paired t-test, Benjamini-Hochberg adjusted across all 29 conditions.
 
-| Metric | ResNet34 | ViT-S/16 |
-| --- | --- | --- |
-| Clean test accuracy | **96.29%** | 94.45% |
-| Clean macro-F1 | **96.14%** | 94.26% |
-| Accuracy with red-edge bands removed | **83.21%** | 47.74% |
-| Accuracy under 1x signal-dependent sensor noise | 28.35% | **57.79%** |
+| Condition | ResNet34 | ViT-S/16 | BH-adjusted *p* |
+| --- | --- | --- | --- |
+| Clean | **96.29%** | 94.45% | 0.075 (n.s.) |
+| Red-edge bands removed (B05–B07) | **83.21%** | 47.74% | 0.015 |
+| SWIR bands removed (B11–B12) | **49.59%** | 31.62% | 0.015 |
+| Band B06 removed | **91.47%** | 75.58% | 0.015 |
+| Sensor noise, 1× | 28.35% | **57.79%** | 0.015 |
+| Sensor noise, 5× | 11.91% | **33.63%** | 0.015 |
+| Haze, optical depth 0.5 | **93.54%** | 80.28% | 0.023 |
 
-Takeaway: ResNet34 is more robust to losing spectral bands, while ViT-S/16 is more robust to sensor noise. Statistical comparisons use paired t-tests with Benjamini-Hochberg FDR control across 27 conditions, plus per-class precision, recall, F1, and confusion-matrix analysis. The full summary is in [`final_stats.csv`](final_stats.csv).
+**Takeaway.** Clean accuracy is statistically indistinguishable, but the failure modes differ: ResNet34 degrades far less when spectral bands are lost or the image is hazy, while ViT-S/16 is markedly more robust to signal-dependent sensor noise. 9 of 29 conditions remain significant after FDR correction.
 
-![Generated figure from the analysis workflow](Figure_1.png)
+Full table with confidence intervals and effect sizes: [`results/final_stats.csv`](results/final_stats.csv).
 
-## Highlights
+<p align="center">
+  <img src="results/figures/band_group_mean_std.png" alt="Band group ablation, mean and std over 3 seeds" width="49%">
+  <img src="results/figures/noise_mean_std.png" alt="Sensor noise and haze robustness, mean and std over 3 seeds" width="49%">
+</p>
 
-- PyTorch/timm training and evaluation pipelines for land-use classification.
-- Robustness testing under band dropout, signal-dependent noise, and Rayleigh-weighted haze, in addition to clean evaluation.
-- Spectral band sensitivity analysis across RGB and multispectral data.
-- Statistical comparisons with confidence intervals, effect sizes, and multiple-comparison correction.
-- Local FastAPI dashboard and REST API with cached model inference, top-3 confidence-gated predictions, and SQLite prediction history.
+## Experiments
 
-## Repository Structure
+| Module | What it does |
+| --- | --- |
+| `robustness.train` | Trains ResNet34 and ViT-S/16 on RGB EuroSAT. Also holds the shared RGB config (split, model names, checkpoint paths) used by the RGB experiments. |
+| `robustness.rgb_corruptions` | Fourier low/high/band-pass filtering, Gaussian, speckle, salt-and-pepper and Poisson noise; per-class and frequency-sensitivity profiles. |
+| `robustness.rgb_bands` | Removes, scales and perturbs individual R/G/B channels; per-class band importance. |
+| `robustness.saliency` | Grad-CAM (ResNet34) and attention rollout (ViT-S/16) on clean and corrupted images. |
+| `robustness.ucmerced_transfer` | EuroSAT models on UC Merced: zero-shot, linear probe, full fine-tune, plus noise and band tests. |
+| `robustness.multispectral` | Single-seed 13-band pipeline: wavelength sensitivity curve, calibrated Sentinel-2 noise, haze, striping, cloud shadow. |
+| `robustness.multiseed` | 13-band training and evaluation across seeds 42, 123, 456; writes `per_seed_results.csv`. |
+| `robustness.stats` | Confidence intervals, paired t-tests, Cohen's d and BH-FDR from the per-seed results. |
 
-```text
-.
-├── data/
-│   ├── EuroSAT.zip
-│   └── README.md
-├── checkpoints/
-│   └── README.md
-├── checkpoints_best/
-│   └── README.md
-├── train.py
-├── random_seed_train.py
-├── multispectral_analysis.py
-├── spectral_band_analysis.py
-├── noise_analysis.py
-├── noise2_analysis.py
-├── ucemerced_analysis.py
-├── bh_correction.py
-├── data_analysis.py
-├── visualize.py
-├── plot_rescue.py
-├── verify_gpu.py
-├── main.py
-├── schema.sql
-├── DBMS_INTEGRATION.md
-├── final_stats.csv
-├── Figure_1.png
-├── ProjectDiagram.png
-├── requirements.txt
-└── .gitignore
-```
-
-## Main Scripts
-
-**Training**
-- `train.py` - trains ResNet and ViT models on EuroSAT imagery.
-- `random_seed_train.py` - repeats training and evaluation across seeds for more reliable metrics.
-
-**Robustness experiments**
-- `multispectral_analysis.py` - analyzes multispectral model behavior and band sensitivity.
-- `spectral_band_analysis.py` - evaluates the effect of spectral band removal and grouped band perturbations.
-- `noise_analysis.py` and `noise2_analysis.py` - run noise robustness experiments.
-- `ucemerced_analysis.py` - evaluates transfer learning on UC Merced.
-
-**Statistics and plots**
-- `bh_correction.py` - Benjamini-Hochberg FDR correction across the tested conditions.
-- `data_analysis.py` - consolidates results into summary statistics.
-- `visualize.py` and `plot_rescue.py` - generate plots.
-
-**Utilities and application**
-- `verify_gpu.py` - checks that PyTorch can see your GPU.
-- `main.py` - FastAPI dashboard and REST API (see below).
-- `schema.sql` and `DBMS_INTEGRATION.md` - SQLite schema and notes for prediction history.
-
-## Dashboard and REST API
-
-The trained ResNet34 and ViT-S/16 models can be served locally through a FastAPI app:
-
-- cached model inference, so models load once instead of on every request
-- top-3 predictions, gated by a confidence threshold
-- SQLite history of past predictions
-
-Place your trained checkpoints in `checkpoints_best/` (see [Notes on Large Files](#notes-on-large-files)), then run:
-
-<!-- Confirm this command matches how main.py defines the app. -->
-```bash
-uvicorn main:app --reload
-```
-
-The dashboard and the interactive API docs (`/docs`) are then available at `http://localhost:8000`.
-
-## Dataset Setup
-
-`data/EuroSAT.zip` is included as the compact dataset archive. Before running local training, unzip it:
+## Setup
 
 ```bash
-unzip data/EuroSAT.zip -d data/
-```
-
-Some scripts currently reference a local Windows path such as:
-
-```text
-D:\data\EuroSAT\2750
-```
-
-If your dataset is inside this repository, update the script path to:
-
-```text
-data/EuroSAT/2750
-```
-
-## Installation
-
-Create a clean Python environment, then install dependencies:
-
-```bash
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-For GPU training, install the PyTorch build that matches your CUDA version from the official [PyTorch instructions](https://pytorch.org/get-started/locally/), then run `python verify_gpu.py` to confirm it works.
-
-## Running Experiments
+For GPU training, install the PyTorch build for your CUDA version first ([instructions](https://pytorch.org/get-started/locally/)). Check it with:
 
 ```bash
-python train.py
-python random_seed_train.py
-python noise_analysis.py
-python spectral_band_analysis.py
-python ucemerced_analysis.py
+python -c "import torch; print(torch.cuda.is_available())"
 ```
 
-After the experiments finish, generate the statistics and plots:
+Then download the datasets as described in [`data/README.md`](data/README.md).
+
+## Running
+
+Run everything from the repository root:
 
 ```bash
-python data_analysis.py
-python bh_correction.py
-python visualize.py
+# RGB EuroSAT
+python -m robustness.train
+python -m robustness.rgb_corruptions
+python -m robustness.rgb_bands
+python -m robustness.saliency
+python -m robustness.ucmerced_transfer
+
+# 13-band EuroSAT, 3 seeds, then statistics
+python -m robustness.multiseed
+python -m robustness.stats outputs/multiseed/per_seed_results.csv
 ```
 
-## Notes on Large Files
+`robustness.stats` with no arguments reproduces `results/final_stats.csv` from the committed `results/per_seed_results.csv`, so the statistics can be checked without a GPU.
 
-Model checkpoint folders are not included in this repository because they are very large. Store them with GitHub Releases, Google Drive, Hugging Face, Kaggle, or another artifact store.
+Checkpoints, logs and figures go to `outputs/` (git-ignored). Set `ROBUSTNESS_DATA_DIR` or `ROBUSTNESS_OUTPUT_DIR` to use other locations. Training hyperparameters are constants at the top of each module.
 
-The placeholder folders `checkpoints/` and `checkpoints_best/` are included so the expected output locations are clear.
+## Repository layout
 
-## Result Files
+```text
+robustness/            experiment code (run with python -m robustness.<module>)
+  paths.py             dataset and output locations
+results/
+  per_seed_results.csv raw 13-band accuracy per seed and condition
+  summary_table.csv    mean ± std per model and condition
+  final_stats.csv      paired statistics with BH-FDR
+  figures/             figures from the multi-seed run
+data/                  datasets (not committed; see data/README.md)
+docs/pipeline.svg      experiment overview
+```
 
-- [`final_stats.csv`](final_stats.csv) - consolidated robustness and statistical summary.
-- [`Figure_1.png`](Figure_1.png) - one generated figure from the analysis workflow.
-- [`ProjectDiagram.png`](ProjectDiagram.png) - overview of the project pipeline.
+## Datasets and references
 
-## Datasets and Acknowledgements
-
-- **EuroSAT**: Helber et al., "EuroSAT: A Novel Dataset and Deep Learning Benchmark for Land Use and Land Cover Classification," IEEE JSTARS, 2019.
-- **UC Merced Land Use**: Yang and Newsam, "Bag-of-Visual-Words and Spatial Extensions for Land-Use Classification," ACM SIGSPATIAL GIS, 2010.
-- Models are built with [PyTorch](https://pytorch.org/) and [timm](https://github.com/huggingface/pytorch-image-models).
-
-Please check the original dataset terms before redistributing the data.
+- **EuroSAT** — Helber et al., "EuroSAT: A Novel Dataset and Deep Learning Benchmark for Land Use and Land Cover Classification," IEEE JSTARS, 2019.
+- **UC Merced Land Use** — Yang and Newsam, "Bag-of-Visual-Words and Spatial Extensions for Land-Use Classification," ACM SIGSPATIAL GIS, 2010.
+- Models from [timm](https://github.com/huggingface/pytorch-image-models) on [PyTorch](https://pytorch.org/).
 
 ## License
 
-This project is released under the MIT License. See [`LICENSE`](LICENSE) for details.
+MIT — see [LICENSE](LICENSE).

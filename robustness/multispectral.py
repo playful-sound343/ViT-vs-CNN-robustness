@@ -1,5 +1,5 @@
 """
-multispectral_analysis.py
+python -m robustness.multispectral
 ─────────────────────────
 Full pipeline for 13-band EuroSAT analysis:
 
@@ -14,14 +14,14 @@ Full pipeline for 13-band EuroSAT analysis:
 Dataset: EuroSAT All Bands (13-channel GeoTIFF)
 Download: https://zenodo.org/record/7711810
 Expected folder structure:
-  D:/data/EuroSAT_MS/
+  data/EuroSAT_MS/EuroSAT_MS/
     AnnualCrop/
       AnnualCrop_00001.tif  (13-band uint16 GeoTIFF)
       ...
     Forest/
     ...
 
-Run: python multispectral_analysis.py
+Run: python -m robustness.multispectral
 """
 
 import csv
@@ -53,13 +53,13 @@ from torchvision.transforms import InterpolationMode
 import tifffile as tiff
 
 warnings.filterwarnings("ignore")
-sys.path.insert(0, os.path.dirname(__file__))
+from robustness import paths
 
 # ─────────────────────────────────────────────────────────────────────
 # Paths & global config
 # ─────────────────────────────────────────────────────────────────────
-MS_DATASET_PATH = r"D:\data\EuroSAT_MS\EuroSAT_MS"   # root of 13-band GeoTIFF dataset
-OUT_DIR         = r"D:\data\EuroSAT_MS\EuroSAT_MS\analysis"
+MS_DATASET_PATH = paths.EUROSAT_MS   # root of 13-band GeoTIFF dataset
+OUT_DIR         = paths.MULTISPECTRAL_OUT
 
 SEED            = 42
 IMAGE_SIZE      = 64          # EuroSAT patches are 64×64

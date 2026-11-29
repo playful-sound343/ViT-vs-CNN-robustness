@@ -1,5 +1,5 @@
 """
-ucmerced_analysis.py
+python -m robustness.ucmerced_transfer
 ────────────────────
 Three experiments on UC Merced using EuroSAT-trained models:
 
@@ -9,8 +9,8 @@ Three experiments on UC Merced using EuroSAT-trained models:
   4. Noise robustness     – Gaussian, Speckle, Salt&Pepper, Poisson on all three model variants
   5. Spectral band analysis – Band dropout/scale/noise/jitter on all three variants
 
-Outputs → D:/data/UCmerced/analysis/
-Run     → python ucmerced_analysis.py
+Outputs → outputs/ucmerced/
+Run     → python -m robustness.ucmerced_transfer
 """
 
 import csv
@@ -41,14 +41,14 @@ from torchvision.datasets import ImageFolder
 from torchvision.transforms import InterpolationMode
 
 warnings.filterwarnings("ignore")
-sys.path.insert(0, os.path.dirname(__file__))
-import train as cfg
+from robustness import paths
+from robustness import train as cfg
 
 # ─────────────────────────────────────────────────────────────────────
 # Paths & constants
 # ─────────────────────────────────────────────────────────────────────
-UC_DATASET_PATH = r"D:\data\UCmerced\UCMerced_LandUse\Images"
-OUT_DIR         = r"D:\data\UCmerced\analysis"
+UC_DATASET_PATH = paths.UCMERCED
+OUT_DIR         = paths.UCMERCED_OUT
 
 SEED            = cfg.SEED
 IMAGE_SIZE      = cfg.IMAGE_SIZE          # 224

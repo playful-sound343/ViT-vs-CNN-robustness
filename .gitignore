@@ -1,5 +1,21 @@
-# Generated SQLite database
-experiments.db
-experiments.db-shm
-experiments.db-wal
-experiments_before_experiment1_removal.db
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Datasets (see data/README.md)
+data/*
+!data/README.md
+
+# Training outputs, checkpoints, logs
+outputs/
+*.pth
+*.pt
+*.ckpt
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

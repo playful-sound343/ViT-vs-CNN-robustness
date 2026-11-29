@@ -1,17 +1,17 @@
 """
-spectral_band_analysis.py
+python -m robustness.rgb_bands
 ─────────────────────────
 Systematically analyses how removing or perturbing individual RGB bands
 affects per-class accuracy for ResNet34 and ViT-S/16.
 
-Outputs (saved to checkpoints_best/analysis/spectral_bands/):
+Outputs (saved to outputs/rgb/analysis/spectral_bands/):
   • band_importance_matrix.png   – heatmap: drop per class × band
   • band_scale_curves.png        – accuracy vs scale factor per band
   • band_noise_curves.png        – accuracy vs noise sigma per band
   • band_importance.csv          – raw numbers
   • band_summary.md              – human-readable summary
 
-Run:  python spectral_band_analysis.py
+Run:  python -m robustness.rgb_bands
 """
 
 import csv
@@ -35,8 +35,7 @@ from torchvision.datasets import ImageFolder
 from torchvision.transforms import InterpolationMode
 
 warnings.filterwarnings("ignore")
-sys.path.insert(0, os.path.dirname(__file__))
-import train as cfg
+from robustness import train as cfg
 
 # ─────────────────────────────────────────────
 # Config

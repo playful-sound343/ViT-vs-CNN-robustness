@@ -1,12 +1,12 @@
 """
-visualize.py  –  Grad-CAM (ResNet34) + Attention-Rollout (ViT-S/16)
+python -m robustness.saliency  –  Grad-CAM (ResNet34) + Attention-Rollout (ViT-S/16)
 Generates heatmaps for:
   • Clean images
   • Gaussian-noise corrupted images (sigma=0.08)
   • Low-pass spectral filtered images (cutoff=0.18)
   • High-pass spectral filtered images (cutoff=0.03)
 
-Output: checkpoints_best/analysis/heatmaps/
+Output: outputs/rgb/analysis/heatmaps/
 """
 
 import os
@@ -30,7 +30,7 @@ from torchvision.transforms import InterpolationMode
 warnings.filterwarnings("ignore")
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
-import train as cfg
+from robustness import train as cfg
 
 # ─────────────────────────────────────────────
 # Config
