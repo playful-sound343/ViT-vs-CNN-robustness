@@ -1,0 +1,51 @@
+name: vit-robustness
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-robustness}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-robustness}
+      POSTGRES_DB: ${POSTGRES_DB:-robustness}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # One-shot: apply migrations and load reference data + results, then exit.
+  migrate:
+    image: vit-robustness-api:latest
+    build: .
+    command: ["python", "-m", "app.cli", "init"]
+    environment: &api-env
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-robustness}:${POSTGRES_PASSWORD:-robustness}@db:5432/${POSTGRES_DB:-robustness}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      MODEL_SEEDS: ${MODEL_SEEDS:-42}
+      MODEL_BASE_URL: ${MODEL_BASE_URL:-}
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      TORCH_THREADS: ${TORCH_THREADS:-2}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    image: vit-robustness-api:latest
+    build: .
+    environment: *api-env
+    volumes:
+      - ${MODEL_DIR:-./models}:/models:ro
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  pgdata:

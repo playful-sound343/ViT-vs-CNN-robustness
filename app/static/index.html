@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ViT vs CNN — Sentinel-2 robustness lab</title>
+<style>
+  :root {
+    --bg: #f6f8fa; --card: #ffffff; --text: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --cnn: #6366f1; --vit: #d97706; --ok: #1a7f37; --bad: #cf222e; --chip: #eef1f4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0d1117; --card: #161b22; --text: #e6edf3; --muted: #9198a1; --border: #30363d;
+            --accent: #4493f8; --cnn: #818cf8; --vit: #f59e0b; --ok: #3fb950; --bad: #f85149; --chip: #21262d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+         background: var(--bg); color: var(--text); }
+  header { padding: 20px 24px 8px; max-width: 1200px; margin: auto; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  header p { margin: 0; color: var(--muted); }
+  header a { color: var(--accent); }
+  main { display: grid; grid-template-columns: 360px 1fr; gap: 16px; padding: 16px 24px 32px; max-width: 1200px; margin: auto; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+  .samples { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .samples button { padding: 0; border: 2px solid transparent; border-radius: 6px; background: none; cursor: pointer; }
+  .samples button.sel { border-color: var(--accent); }
+  .samples img { width: 100%; display: block; border-radius: 4px; image-rendering: pixelated; }
+  .samples span { display: block; font-size: 10px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chips label { background: var(--chip); border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px; font-size: 12px; cursor: pointer; user-select: none; }
+  .chips input { display: none; }
+  .chips label:has(input:checked) { background: var(--bad); color: #fff; border-color: var(--bad); }
+  .row { margin-top: 12px; }
+  .row > label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  input[type=range], select { width: 100%; }
+  select, input[type=number], input[type=file] { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; }
+  .run { margin-top: 16px; width: 100%; padding: 10px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+  .run:disabled { opacity: .6; cursor: wait; }
+  .previews { display: flex; gap: 16px; flex-wrap: wrap; }
+  .previews figure { margin: 0; text-align: center; color: var(--muted); font-size: 12px; }
+  .previews img { width: 192px; height: 192px; border-radius: 8px; border: 1px solid var(--border); image-rendering: pixelated; display: block; }
+  .models { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  @media (max-width: 600px) { .models { grid-template-columns: 1fr; } }
+  .model { border: 1px solid var(--border); border-radius: 8px; padding: 12px; border-top: 4px solid var(--cnn); }
+  .model.vit { border-top-color: var(--vit); }
+  .model h3 { margin: 0; font-size: 15px; }
+  .model .pred { font-size: 18px; font-weight: 600; margin: 6px 0; }
+  .bar { display: grid; grid-template-columns: 140px 1fr 48px; align-items: center; gap: 6px; font-size: 12px; margin: 3px 0; }
+  .bar div { height: 8px; border-radius: 4px; background: var(--cnn); }
+  .vit .bar div { background: var(--vit); }
+  .muted { color: var(--muted); font-size: 12px; }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .badge.ok { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+  .badge.bad { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; }
+  th.num { text-align: right; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .err { color: var(--bad); margin-top: 8px; font-size: 13px; }
+  .full { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ViT vs CNN on damaged satellite data</h1>
+  <p>Pick a 13-band Sentinel-2 tile, damage it the way the study did, and see how ResNet34 and ViT-S/16 react.
+     REST API: <a href="/docs">/docs</a></p>
+</header>
+<main>
+  <section class="card">
+    <h2>1 · Input</h2>
+    <div class="samples" id="samples"></div>
+    <div class="row"><label>…or upload a 13-band EuroSAT_MS .tif <span id="fname"></span></label>
+      <input type="file" id="file" accept=".tif,.tiff,.npy"></div>
+
+    <h2 style="margin-top:18px">2 · Damage</h2>
+    <div class="row"><label>Remove bands</label><div class="chips" id="bands"></div></div>
+    <div class="row"><label>Remove band group</label><select id="group"><option value="">None</option></select></div>
+    <div class="row"><label>Haze optical depth <b id="hazeV">0</b></label><input type="range" id="haze" min="0" max="0.5" step="0.05" value="0"></div>
+    <div class="row"><label>Sensor noise (× real SNR) <b id="noiseV">0</b></label><input type="range" id="noise" min="0" max="10" step="0.5" value="0"></div>
+    <div class="row"><label>Noise seed</label><input type="number" id="seed" value="7" min="0"></div>
+    <button class="run" id="run">Run both models</button>
+    <div class="err" id="err"></div>
+  </section>
+
+  <section class="card">
+    <h2>3 · Result</h2>
+    <div id="out" class="muted">Choose a tile and press “Run both models”.</div>
+  </section>
+
+  <section class="card full">
+    <h2>What the study found (3 seeds, paired t-test, Benjamini-Hochberg)</h2>
+    <table id="winners"><thead><tr><th>Condition</th><th>Winner</th><th class="num">Winner acc.</th>
+      <th class="num">Runner-up acc.</th><th class="num">Margin (pp)</th><th class="num">BH p</th><th>Significant</th></tr></thead><tbody></tbody></table>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let sample = null;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const d = body.detail;
+    throw new Error(Array.isArray(d) ? d.map((e) => e.msg).join("; ") : d || r.statusText);
+  }
+  return body;
+}
+
+async function init() {
+  const [ds, samples, winners] = await Promise.all([
+    api("/api/v1/dataset"), api("/api/v1/samples"), api("/api/v1/experiments/winners"),
+  ]);
+  $("bands").innerHTML = ds.bands.map((b) =>
+    `<label title="${b.wavelength_nm} nm"><input type="checkbox" value="${esc(b.name)}">${esc(b.name)}</label>`).join("");
+  $("group").innerHTML += Object.entries(ds.band_groups).map(([g, bs]) =>
+    `<option value="${esc(g)}">${esc(g)} — ${bs.join(", ")}</option>`).join("");
+  $("samples").innerHTML = samples.map((s) =>
+    `<button data-name="${esc(s.name)}" title="${esc(s.true_class)}"><img src="${esc(s.preview_url)}" alt=""><span>${esc(s.name)}</span></button>`).join("");
+  $("samples").querySelectorAll("button").forEach((b) => b.onclick = () => selectSample(b.dataset.name));
+  if (samples.length) selectSample(samples[0].name);
+  applyHash();
+
+  $("winners").querySelector("tbody").innerHTML = winners.map((w) => `<tr>
+    <td>${esc(w.label)}</td><td>${esc(w.winner)}</td><td class="num">${w.winner_mean_pct.toFixed(2)}%</td>
+    <td class="num">${w.runner_up_mean_pct?.toFixed(2) ?? "–"}%</td><td class="num">${w.margin_pp?.toFixed(2) ?? "–"}</td>
+    <td class="num">${w.p_value_bh?.toFixed(3) ?? "–"}</td>
+    <td>${w.significant ? '<span class="badge ok">yes</span>' : '<span class="muted">no</span>'}</td></tr>`).join("");
+}
+
+// Shareable links: /#sample=Forest&drop_group=Red%20Edge%20(B05-B07)&haze=0.2&noise=1&run=1
+function applyHash() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get("sample")) selectSample(h.get("sample"));
+  (h.get("drop_bands") || "").split(",").forEach((b) => {
+    const box = document.querySelector(`#bands input[value="${CSS.escape(b.trim())}"]`);
+    if (box) box.checked = true;
+  });
+  if (h.get("drop_group")) $("group").value = h.get("drop_group");
+  if (h.get("haze")) { $("haze").value = h.get("haze"); $("haze").oninput(); }
+  if (h.get("noise")) { $("noise").value = h.get("noise"); $("noise").oninput(); }
+  if (h.get("seed")) $("seed").value = h.get("seed");
+  if (h.get("run") === "1") $("run").click();
+}
+
+function selectSample(name) {
+  sample = name;
+  $("file").value = "";
+  $("fname").textContent = "";
+  document.querySelectorAll("#samples button").forEach((b) => b.classList.toggle("sel", b.dataset.name === name));
+}
+
+$("file").onchange = () => {
+  if ($("file").files.length) {
+    sample = null;
+    document.querySelectorAll("#samples button").forEach((b) => b.classList.remove("sel"));
+    $("fname").textContent = $("file").files[0].name;
+  }
+};
+$("haze").oninput = () => $("hazeV").textContent = $("haze").value;
+$("noise").oninput = () => $("noiseV").textContent = $("noise").value;
+
+$("run").onclick = async () => {
+  $("err").textContent = "";
+  const fd = new FormData();
+  if (sample) fd.append("sample", sample);
+  else if ($("file").files.length) fd.append("file", $("file").files[0]);
+  else { $("err").textContent = "Pick a sample or upload a tile."; return; }
+  const bands = [...document.querySelectorAll("#bands input:checked")].map((i) => i.value);
+  if (bands.length) fd.append("drop_bands", bands.join(","));
+  if ($("group").value) fd.append("drop_group", $("group").value);
+  if (+$("haze").value) fd.append("haze_depth", $("haze").value);
+  if (+$("noise").value) { fd.append("noise_severity", $("noise").value); fd.append("noise_seed", $("seed").value || "0"); }
+  fd.append("seed", "42");
+  $("run").disabled = true;
+  try { render(await api("/api/v1/compare", { method: "POST", body: fd })); }
+  catch (e) { $("err").textContent = e.message; }
+  finally { $("run").disabled = false; }
+};
+
+function render(r) {
+  const truth = r.source.startsWith("sample:") ? r.source.slice(7) : null;
+  const previews = `<div class="previews">
+      <figure><img src="${r.preview_clean}" alt="clean tile"><figcaption>Clean (true colour)</figcaption></figure>
+      ${r.preview_corrupted ? `<figure><img src="${r.preview_corrupted}" alt="damaged tile"><figcaption>Damaged (true colour)</figcaption></figure>` : ""}
+    </div>`;
+  const damage = Object.keys(r.corruption).length
+    ? Object.entries(r.corruption).map(([k, v]) => `${esc(k)}=${esc(Array.isArray(v) ? v.join(",") : v)}`).join(" · ")
+    : "none";
+  const cards = r.results.map((m) => {
+    const ok = truth ? m.predicted_class === truth : null;
+    return `<div class="model ${m.architecture.startsWith("ViT") ? "vit" : ""}">
+      <h3>${esc(m.architecture)}</h3>
+      <div class="pred">${esc(m.predicted_class)} ${ok === null ? "" : ok ? '<span class="badge ok">correct</span>' : '<span class="badge bad">wrong</span>'}</div>
+      ${m.top_k.map((t) => `<div class="bar"><span>${esc(t.class_name)}</span><div style="width:${(t.probability * 100).toFixed(1)}%"></div><span>${(t.probability * 100).toFixed(1)}%</span></div>`).join("")}
+      <div class="muted">${m.latency_ms.toFixed(1)} ms · ${esc(m.model)}</div></div>`;
+  }).join("");
+  $("out").innerHTML = `${previews}
+    <p class="muted">Damage: ${damage}${truth ? ` · true class: <b>${esc(truth)}</b>` : ""} ·
+      models ${r.agreement ? "agree" : "disagree"}</p>
+    <div class="models">${cards}</div>`;
+}
+
+init().catch((e) => $("err").textContent = "Could not reach the API: " + e.message);
+</script>
+</body>
+</html>

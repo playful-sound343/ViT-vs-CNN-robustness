@@ -1,0 +1,17 @@
+**/__pycache__/
+**/*.py[cod]
+.git/
+.github/
+.venv/
+venv/
+data/
+outputs/
+models/
+docs/
+tests/
+results/figures/
+robustness/*
+!robustness/__init__.py
+!robustness/sentinel2.py
+*.md
+.env

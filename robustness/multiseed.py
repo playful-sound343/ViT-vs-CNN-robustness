@@ -36,6 +36,10 @@ from torch.utils.data import DataLoader, Dataset
 
 warnings.filterwarnings("ignore")
 from robustness import paths
+from robustness.sentinel2 import (  # shared with the API
+    BAND_GROUPS, BAND_META, BAND_MEANS, BAND_NAMES, BAND_STDS, CLASS_NAMES, WAVELENGTHS,
+    atmospheric_haze, band_dropout, band_group_dropout, normalize_ms, sentinel2_full_noise,
+)
 
 # ─────────────────────────────────────────────────────────────────────
 # Config — edit these
@@ -71,49 +75,9 @@ WORKERS            = 0          # safe on Windows
 
 MODEL_NAMES        = ["ResNet34", "ViT-S/16"]
 
-CLASS_NAMES = [
-    "AnnualCrop", "Forest", "HerbaceousVegetation", "Highway",
-    "Industrial", "Pasture", "PermanentCrop", "Residential",
-    "River", "SeaLake",
-]
-
-# ── Sentinel-2 band metadata ──────────────────────────────────────────
-BAND_META = [
-    {"name": "B01",  "wl": 443,  "snr": 129, "read": 0.0030},
-    {"name": "B02",  "wl": 490,  "snr": 154, "read": 0.0025},
-    {"name": "B03",  "wl": 560,  "snr": 168, "read": 0.0023},
-    {"name": "B04",  "wl": 665,  "snr": 142, "read": 0.0027},
-    {"name": "B05",  "wl": 705,  "snr": 117, "read": 0.0033},
-    {"name": "B06",  "wl": 740,  "snr": 89,  "read": 0.0043},
-    {"name": "B07",  "wl": 783,  "snr": 105, "read": 0.0037},
-    {"name": "B08",  "wl": 842,  "snr": 174, "read": 0.0022},
-    {"name": "B08A", "wl": 865,  "snr": 72,  "read": 0.0054},
-    {"name": "B09",  "wl": 940,  "snr": 114, "read": 0.0034},
-    {"name": "B10",  "wl": 1375, "snr": 50,  "read": 0.0078},
-    {"name": "B11",  "wl": 1610, "snr": 100, "read": 0.0039},
-    {"name": "B12",  "wl": 2190, "snr": 100, "read": 0.0039},
-]
-BAND_NAMES  = [b["name"] for b in BAND_META]
-WAVELENGTHS = [b["wl"]   for b in BAND_META]
-
-BAND_GROUPS = {
-    "Visible (B02-B04)":      [1, 2, 3],
-    "Red Edge (B05-B07)":     [4, 5, 6],
-    "NIR (B08+B08A)":         [7, 8],
-    "SWIR (B11-B12)":         [11, 12],
-    "NDVI (Red+NIR)":         [3, 7],
-    "NDWI (Green+NIR)":       [2, 7],
-}
-
 # Noise severities
 SENSOR_SEVERITIES = [1.0, 2.0, 5.0, 10.0]
 HAZE_DEPTHS       = [0.05, 0.10, 0.20, 0.35, 0.50]
-
-# Per-band normalization for 13-band EuroSAT
-BAND_MEANS = [0.0340,0.0378,0.0600,0.0543,0.0633,0.1147,
-              0.1381,0.1328,0.1438,0.0300,0.0010,0.0696,0.0465]
-BAND_STDS  = [0.0207,0.0281,0.0400,0.0503,0.0532,0.0702,
-              0.0797,0.0786,0.0830,0.0219,0.0045,0.0513,0.0387]
 
 MASK_CACHE: dict = {}
 
@@ -133,12 +97,6 @@ def autocast_ctx(device):
     if device.type == "cuda":
         return torch.amp.autocast(device_type="cuda", dtype=torch.float16)
     return nullcontext()
-
-
-def normalize_ms(img: torch.Tensor) -> torch.Tensor:
-    mean = torch.tensor(BAND_MEANS, dtype=img.dtype).view(IN_CHANNELS, 1, 1)
-    std  = torch.tensor(BAND_STDS,  dtype=img.dtype).view(IN_CHANNELS, 1, 1)
-    return (img - mean) / std.clamp(min=1e-6)
 
 
 def normalize_rgb(img: torch.Tensor) -> torch.Tensor:
@@ -272,49 +230,6 @@ def make_loader(ds: Dataset, shuffle: bool = False,
 # ─────────────────────────────────────────────────────────────────────
 # Corruption functions
 # ─────────────────────────────────────────────────────────────────────
-def sentinel2_full_noise(img: torch.Tensor,
-                         severity: float = 1.0) -> torch.Tensor:
-    out = img.clone()
-    n   = min(IN_CHANNELS, len(BAND_META))
-    for i in range(n):
-        snr         = BAND_META[i]["snr"]
-        read        = BAND_META[i]["read"]
-        signal      = img[i].clamp(min=1e-6)
-        sigma_shot  = torch.sqrt(signal / snr)
-        sigma_total = torch.sqrt(sigma_shot**2 + read**2) * severity
-        out[i]      = (signal + torch.randn_like(signal)*sigma_total).clamp(0,1)
-    return out
-
-
-def atmospheric_haze(img: torch.Tensor,
-                     optical_depth: float = 0.2) -> torch.Tensor:
-    out = img.clone()
-    wls = np.array(WAVELENGTHS[:IN_CHANNELS])
-    rayleigh = (560.0 / wls) ** 4
-    rayleigh = rayleigh / rayleigh[2] if len(rayleigh) > 2 else rayleigh
-    for i in range(IN_CHANNELS):
-        tau           = optical_depth * rayleigh[i]
-        transmittance = float(np.exp(-tau))
-        path_radiance = (1.0 - transmittance) * 0.08
-        out[i]        = (img[i]*transmittance + path_radiance).clamp(0,1)
-    return out
-
-
-def band_dropout(img: torch.Tensor, band_idx: int) -> torch.Tensor:
-    out = img.clone()
-    out[band_idx] = 0.0
-    return out
-
-
-def band_group_dropout(img: torch.Tensor,
-                       indices: list[int]) -> torch.Tensor:
-    out = img.clone()
-    for bi in indices:
-        if bi < IN_CHANNELS:
-            out[bi] = 0.0
-    return out
-
-
 # ─────────────────────────────────────────────────────────────────────
 # Models
 # ─────────────────────────────────────────────────────────────────────

@@ -19,3 +19,7 @@ outputs/
 Thumbs.db
 .vscode/
 .idea/
+
+# Local config and model weights for the API
+.env
+models/
