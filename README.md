@@ -24,7 +24,7 @@ How do a CNN (ResNet34) and a Vision Transformer (ViT-S/16) hold up on satellite
 | Sensor noise, 5× | 11.91% | **33.63%** | 0.015 |
 | Haze, optical depth 0.5 | **93.54%** | 80.28% | 0.023 |
 
-**Takeaway.** Clean accuracy is statistically indistinguishable, but the failure modes differ: ResNet34 degrades far less when spectral bands are lost or the image is hazy, while ViT-S/16 is markedly more robust to signal-dependent sensor noise. 9 of 29 conditions remain significant after FDR correction.
+The difference in clean accuracy is not statistically significant, but the models fail differently. ResNet34 degrades far less when spectral bands are lost or the image is hazy, while ViT-S/16 is much more robust to signal-dependent sensor noise. 9 of 29 conditions remain significant after FDR correction.
 
 Full table with confidence intervals and effect sizes: [`results/final_stats.csv`](results/final_stats.csv).
 
@@ -215,10 +215,10 @@ Dockerfile · docker-compose.yml
 
 ## Datasets and references
 
-- **EuroSAT** — Helber et al., "EuroSAT: A Novel Dataset and Deep Learning Benchmark for Land Use and Land Cover Classification," IEEE JSTARS, 2019.
-- **UC Merced Land Use** — Yang and Newsam, "Bag-of-Visual-Words and Spatial Extensions for Land-Use Classification," ACM SIGSPATIAL GIS, 2010.
+- **EuroSAT**: Helber et al., "EuroSAT: A Novel Dataset and Deep Learning Benchmark for Land Use and Land Cover Classification," IEEE JSTARS, 2019.
+- **UC Merced Land Use**: Yang and Newsam, "Bag-of-Visual-Words and Spatial Extensions for Land-Use Classification," ACM SIGSPATIAL GIS, 2010.
 - Models from [timm](https://github.com/huggingface/pytorch-image-models) on [PyTorch](https://pytorch.org/).
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+[MIT](LICENSE)
