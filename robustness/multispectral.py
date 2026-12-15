@@ -90,9 +90,8 @@ CLASS_NAMES = [
 # ─────────────────────────────────────────────────────────────────────
 # Sentinel-2 band metadata
 # ─────────────────────────────────────────────────────────────────────
-# Order matches EuroSAT All Bands channel order:
+# Order matches the EuroSAT GeoTIFF channels (B8A is stored last):
 # B01,B02,B03,B04,B05,B06,B07,B08,B09,B10,B11,B12,B08A
-# Order matches the EuroSAT GeoTIFF channels: B8A is stored last.
 BAND_META = [
     # name    wavelength(nm)  SNR   read_noise   resolution(m)  description
     {"name": "B01",  "wl": 443,  "snr": 129, "read": 0.0030, "res": 60,  "desc": "Coastal aerosol"},
