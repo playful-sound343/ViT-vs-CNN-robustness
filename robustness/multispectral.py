@@ -91,7 +91,8 @@ CLASS_NAMES = [
 # Sentinel-2 band metadata
 # ─────────────────────────────────────────────────────────────────────
 # Order matches EuroSAT All Bands channel order:
-# B01,B02,B03,B04,B05,B06,B07,B08,B08A,B09,B10,B11,B12
+# B01,B02,B03,B04,B05,B06,B07,B08,B09,B10,B11,B12,B08A
+# Order matches the EuroSAT GeoTIFF channels: B8A is stored last.
 BAND_META = [
     # name    wavelength(nm)  SNR   read_noise   resolution(m)  description
     {"name": "B01",  "wl": 443,  "snr": 129, "read": 0.0030, "res": 60,  "desc": "Coastal aerosol"},
@@ -102,11 +103,11 @@ BAND_META = [
     {"name": "B06",  "wl": 740,  "snr": 89,  "read": 0.0043, "res": 20,  "desc": "Red Edge 2"},
     {"name": "B07",  "wl": 783,  "snr": 105, "read": 0.0037, "res": 20,  "desc": "Red Edge 3"},
     {"name": "B08",  "wl": 842,  "snr": 174, "read": 0.0022, "res": 10,  "desc": "NIR"},
-    {"name": "B08A", "wl": 865,  "snr": 72,  "read": 0.0054, "res": 20,  "desc": "Narrow NIR"},
     {"name": "B09",  "wl": 940,  "snr": 114, "read": 0.0034, "res": 60,  "desc": "Water vapour"},
     {"name": "B10",  "wl": 1375, "snr": 50,  "read": 0.0078, "res": 60,  "desc": "Cirrus"},
     {"name": "B11",  "wl": 1610, "snr": 100, "read": 0.0039, "res": 20,  "desc": "SWIR 1"},
     {"name": "B12",  "wl": 2190, "snr": 100, "read": 0.0039, "res": 20,  "desc": "SWIR 2"},
+    {"name": "B08A", "wl": 865,  "snr": 72,  "read": 0.0054, "res": 20,  "desc": "Narrow NIR"},
 ]
 
 BAND_NAMES  = [b["name"] for b in BAND_META]
@@ -118,8 +119,8 @@ READ_NOISE  = [b["read"] for b in BAND_META]
 BAND_GROUPS = {
     "Visible (B02-B04)":      [1, 2, 3],
     "Red Edge (B05-B07)":     [4, 5, 6],
-    "NIR (B08+B08A)":         [7, 8],
-    "SWIR (B11-B12)":         [11, 12],
+    "NIR (B08+B08A)":         [7, 12],
+    "SWIR (B11-B12)":         [10, 11],
     "Vegetation Index (NDVI)": [3, 7],    # Red + NIR
     "Water Index (NDWI)":     [2, 7],    # Green + NIR
     "All non-visible":        [0, 4, 5, 6, 7, 8, 9, 10, 11, 12],
@@ -531,7 +532,7 @@ def detector_striping(img: torch.Tensor,
     _, H, W = img.shape
 
     # 20m bands — more striping because fewer detector elements
-    stripe_bands = [4, 5, 6, 8, 11, 12]
+    stripe_bands = [4, 5, 6, 10, 11, 12]
     # 10m bands — minor striping
     minor_bands  = [1, 2, 3, 7]
 
@@ -580,11 +581,11 @@ def cloud_shadow(img: torch.Tensor,
         0.50,  # B06 red edge 2
         0.48,  # B07 red edge 3
         0.40,  # B08 NIR — less affected
-        0.40,  # B08A narrow NIR
         0.35,  # B09 water vapour
         0.30,  # B10 cirrus
         0.45,  # B11 SWIR 1
         0.45,  # B12 SWIR 2
+        0.40,  # B08A narrow NIR
     ]) * severity
 
     out = img.clone()

@@ -15,7 +15,7 @@ from robustness import sentinel2 as s2
 def test_corruption_spec_normalises_and_validates():
     spec = CorruptionSpec(drop_bands=["b06", " B05", "B06"], drop_group="NIR (B08+B08A)")
     assert spec.drop_bands == ["B05", "B06"]
-    assert spec.band_indices() == [4, 5, 7, 8]
+    assert spec.band_indices() == [4, 5, 7, 12]
     assert not spec.is_clean()
     with pytest.raises(ValidationError):
         CorruptionSpec(drop_bands=["B99"])
@@ -73,7 +73,7 @@ def test_preview_is_png():
 
 @pytest.mark.parametrize("column,kind,bands", [
     ("clean_acc", "clean", None),
-    ("drop_B08A", "band_dropout", [8]),
+    ("drop_B08A", "band_dropout", [12]),
     ("group_Red_Edge_B05-B07", "band_group", [4, 5, 6]),
     ("group_NDVI_Red+NIR", "band_group", [3, 7]),
     ("noise_sev5.0", "sensor_noise", None),
