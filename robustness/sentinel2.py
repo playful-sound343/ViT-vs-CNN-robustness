@@ -19,6 +19,7 @@ CLASS_NAMES = [
 ]
 
 # Wavelength (nm), signal-to-noise ratio and detector read noise per band.
+# Order matches the EuroSAT GeoTIFF channels: B8A is stored last.
 BAND_META = [
     {"name": "B01",  "wl": 443,  "snr": 129, "read": 0.0030},
     {"name": "B02",  "wl": 490,  "snr": 154, "read": 0.0025},
@@ -28,11 +29,11 @@ BAND_META = [
     {"name": "B06",  "wl": 740,  "snr": 89,  "read": 0.0043},
     {"name": "B07",  "wl": 783,  "snr": 105, "read": 0.0037},
     {"name": "B08",  "wl": 842,  "snr": 174, "read": 0.0022},
-    {"name": "B08A", "wl": 865,  "snr": 72,  "read": 0.0054},
     {"name": "B09",  "wl": 940,  "snr": 114, "read": 0.0034},
     {"name": "B10",  "wl": 1375, "snr": 50,  "read": 0.0078},
     {"name": "B11",  "wl": 1610, "snr": 100, "read": 0.0039},
     {"name": "B12",  "wl": 2190, "snr": 100, "read": 0.0039},
+    {"name": "B08A", "wl": 865,  "snr": 72,  "read": 0.0054},
 ]
 BAND_NAMES = [b["name"] for b in BAND_META]
 WAVELENGTHS = [b["wl"] for b in BAND_META]
@@ -40,8 +41,8 @@ WAVELENGTHS = [b["wl"] for b in BAND_META]
 BAND_GROUPS = {
     "Visible (B02-B04)":  [1, 2, 3],
     "Red Edge (B05-B07)": [4, 5, 6],
-    "NIR (B08+B08A)":     [7, 8],
-    "SWIR (B11-B12)":     [11, 12],
+    "NIR (B08+B08A)":     [7, 12],
+    "SWIR (B11-B12)":     [10, 11],
     "NDVI (Red+NIR)":     [3, 7],
     "NDWI (Green+NIR)":   [2, 7],
 }
